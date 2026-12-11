@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 
+from app.api.auth import router as auth_router
 from app.core.config import Settings
 
 settings = Settings()
@@ -9,6 +10,8 @@ app = FastAPI(
     description="REST API for the TicketFlow event ticket booking system.",
     version="1.0.0",
 )
+
+app.include_router(auth_router)
 
 
 @app.get("/api/health", tags=["Health"])
