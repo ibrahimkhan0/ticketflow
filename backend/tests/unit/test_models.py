@@ -1,4 +1,5 @@
 import pytest
+
 from app.db.base import Base
 from app.models.booking import Booking
 from app.models.event import Event
