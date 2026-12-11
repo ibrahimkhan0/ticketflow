@@ -48,7 +48,7 @@ SeatCount = Annotated[
 ]
 
 
-class EventCreate(BaseModel):
+class EventDetails(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     event_code: EventCode
@@ -57,10 +57,13 @@ class EventCreate(BaseModel):
     category: Category
     starts_at: AwareDatetime
     ticket_price: TicketPrice
+
+
+class EventCreate(EventDetails):
     seats_available: SeatCount
 
 
-class EventUpdate(EventCreate):
+class EventUpdate(EventDetails):
     pass
 
 

@@ -24,6 +24,14 @@ def event_payload():
 
 
 @pytest.fixture
+def event_update_payload(event_payload):
+    payload = event_payload.copy()
+    payload.pop("seats_available")
+
+    return payload
+
+
+@pytest.fixture
 def existing_event(db_session):
     event = Event(
         event_code="EVT001",
@@ -177,13 +185,15 @@ def test_past_events_are_excluded(client, user_headers, existing_event, db_sessi
     assert past_event.id not in event_ids
 
 
-def test_admin_can_update_event(client, admin_headers, existing_event, event_payload):
-    event_payload["name"] = "Updated Tech Conference"
-    event_payload["ticket_price"] = "599.00"
+def test_admin_can_update_event(
+    client, admin_headers, existing_event, event_update_payload
+):
+    event_update_payload["name"] = "Updated Tech Conference"
+    event_update_payload["ticket_price"] = "599.00"
 
     response = client.put(
         f"{EVENTS_URL}/{existing_event.id}",
-        json=event_payload,
+        json=event_update_payload,
         headers=admin_headers,
     )
 
@@ -193,21 +203,23 @@ def test_admin_can_update_event(client, admin_headers, existing_event, event_pay
 
 
 def test_regular_user_cannot_update_event(
-    client, user_headers, existing_event, event_payload
+    client, user_headers, existing_event, event_update_payload
 ):
     response = client.put(
         f"{EVENTS_URL}/{existing_event.id}",
-        json=event_payload,
+        json=event_update_payload,
         headers=user_headers,
     )
 
     assert response.status_code == 403
 
 
-def test_update_nonexistent_event_returns_404(client, admin_headers, event_payload):
+def test_update_nonexistent_event_returns_404(
+    client, admin_headers, event_update_payload
+):
     response = client.put(
         f"{EVENTS_URL}/999999",
-        json=event_payload,
+        json=event_update_payload,
         headers=admin_headers,
     )
 
@@ -218,7 +230,7 @@ def test_update_with_duplicate_event_code_is_rejected(
     client,
     admin_headers,
     existing_event,
-    event_payload,
+    event_update_payload,
     db_session,
 ):
     another_event = Event(
@@ -234,11 +246,11 @@ def test_update_with_duplicate_event_code_is_rejected(
     db_session.add(another_event)
     db_session.commit()
 
-    event_payload["event_code"] = "EVT002"
+    event_update_payload["event_code"] = "EVT002"
 
     response = client.put(
         f"{EVENTS_URL}/{existing_event.id}",
-        json=event_payload,
+        json=event_update_payload,
         headers=admin_headers,
     )
 
