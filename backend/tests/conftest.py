@@ -5,6 +5,7 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.orm import sessionmaker
 
 from app.core.config import Settings
+from app.core.security import create_access_token
 from app.db.base import Base
 from app.db.session import get_db
 from app.main import app
@@ -66,3 +67,45 @@ def client(db_session):
             yield test_client
     finally:
         app.dependency_overrides.pop(get_db, None)
+
+
+@pytest.fixture
+def customer(db_session):
+    user = User(
+        email="customer@example.com",
+        password_hash="unused-test-hash",
+        role="user",
+    )
+
+    db_session.add(user)
+    db_session.commit()
+
+    return user
+
+
+@pytest.fixture
+def administrator(db_session):
+    user = User(
+        email="admin@example.com",
+        password_hash="unused-test-hash",
+        role="admin",
+    )
+
+    db_session.add(user)
+    db_session.commit()
+
+    return user
+
+
+@pytest.fixture
+def user_headers(customer):
+    token = create_access_token(subject=str(customer.id))
+
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+def admin_headers(administrator):
+    token = create_access_token(subject=str(administrator.id))
+
+    return {"Authorization": f"Bearer {token}"}
