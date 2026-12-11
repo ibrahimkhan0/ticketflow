@@ -1,3 +1,6 @@
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
@@ -107,5 +110,62 @@ def user_headers(customer):
 @pytest.fixture
 def admin_headers(administrator):
     token = create_access_token(subject=str(administrator.id))
+
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+def bookable_event(db_session):
+    event = Event(
+        event_code="BOOK001",
+        name="Technology Summit",
+        venue="Delhi",
+        category="conference",
+        starts_at=datetime.now(UTC) + timedelta(days=30),
+        ticket_price=Decimal("499.00"),
+        seats_available=100,
+    )
+
+    db_session.add(event)
+    db_session.commit()
+
+    return event
+
+
+@pytest.fixture
+def confirmed_booking(db_session, customer, bookable_event):
+    booking = Booking(
+        user_id=customer.id,
+        event_id=bookable_event.id,
+        tickets=3,
+        total_price=Decimal("1497.00"),
+        status="confirmed",
+    )
+
+    bookable_event.seats_available -= 3
+
+    db_session.add(booking)
+    db_session.commit()
+
+    return booking
+
+
+@pytest.fixture
+def another_customer(db_session):
+    user = User(
+        email="another@example.com",
+        password_hash="unused-test-hash",
+        role="user",
+    )
+
+    db_session.add(user)
+    db_session.commit()
+
+    return user
+
+
+@pytest.fixture
+def another_user_headers(another_customer):
+    token = create_access_token(subject=str(another_customer.id))
 
     return {"Authorization": f"Bearer {token}"}
