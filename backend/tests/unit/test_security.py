@@ -2,14 +2,14 @@ from datetime import UTC, datetime, timedelta
 
 import jwt
 import pytest
+
+from app.core.config import Settings
 from app.core.security import (
     create_access_token,
     decode_access_token,
     hash_password,
     verify_password,
 )
-
-from app.core.config import Settings
 
 settings = Settings()
 
