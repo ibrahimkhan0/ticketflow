@@ -18,3 +18,5 @@ class Settings(BaseSettings):
     )
 
     test_database_url: str | None = None
+
+    cors_origins: list[str] = ["http://localhost:5173"]
