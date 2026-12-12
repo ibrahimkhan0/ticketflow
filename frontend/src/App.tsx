@@ -5,18 +5,7 @@ import { ProtectedRoute } from './components/layout/ProtectedRoute'
 import EventsPage from './pages/EventsPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
-
-function BookingsPlaceholder() {
-  return (
-    <div className="mx-auto max-w-7xl px-6 py-12">
-      <h1 className="text-3xl font-bold">My bookings</h1>
-
-      <p className="mt-3 text-slate-500">
-        Booking management will be available soon.
-      </p>
-    </div>
-  )
-}
+import BookingsPage from './pages/BookingsPage'
 
 function AdminPlaceholder() {
   return (
@@ -41,7 +30,7 @@ function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<MainLayout />}>
           <Route path="/events" element={<EventsPage />} />
-          <Route path="/bookings" element={<BookingsPlaceholder />} />
+          <Route path="/bookings" element={<BookingsPage />} />
 
           <Route element={<ProtectedRoute adminOnly />}>
             <Route path="/admin" element={<AdminPlaceholder />} />

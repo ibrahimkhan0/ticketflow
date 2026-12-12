@@ -1,5 +1,10 @@
 import { useState } from 'react'
-import { ArrowDown, CalendarDays, Sparkles } from 'lucide-react'
+import {
+  ArrowDown,
+  CalendarDays,
+  CheckCircle,
+  Sparkles,
+} from 'lucide-react'
 
 import { EventCard } from '../components/events/EventCard'
 import { EventFilters } from '../components/events/EventFilters'
@@ -14,6 +19,10 @@ import type {
   EventFilters as Filters,
 } from '../types'
 
+import { BookingDialog } from '../components/events/BookingDialog'
+import { useBookTickets } from '../hooks/useBookings'
+import { Link } from 'react-router-dom'
+
 export default function EventsPage() {
   const [filters, setFilters] = useState<Filters>({})
   const [filterVersion, setFilterVersion] = useState(0)
@@ -26,10 +35,34 @@ export default function EventsPage() {
     refetch,
   } = useEvents(filters)
 
+  const [selectedEvent, setSelectedEvent] =
+    useState<Event | null>(null)
+
+  const [successMessage, setSuccessMessage] = useState('')
+
+  const bookingMutation = useBookTickets()
+
   function handleBook(event: Event) {
-    // Replaced by the booking dialog in Phase 10.
-    window.alert(`Selected event: ${event.name}`)
-  }
+  setSuccessMessage('')
+  setSelectedEvent(event)
+}
+
+async function confirmBooking(tickets: number) {
+  if (!selectedEvent) return
+
+  const booking = await bookingMutation.mutateAsync({
+    eventId: selectedEvent.id,
+    tickets,
+  })
+
+  setSuccessMessage(
+    `Successfully booked ${booking.tickets} ${
+      booking.tickets === 1 ? 'ticket' : 'tickets'
+    } for ${selectedEvent.name}.`,
+  )
+
+  setSelectedEvent(null)
+}
 
   function resetFilters() {
     setFilters({})
@@ -71,6 +104,26 @@ export default function EventsPage() {
           </a>
         </div>
       </section>
+      {successMessage && (
+  <div
+    role="status"
+    className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-700"
+  >
+    <div className="flex items-center gap-3">
+      <CheckCircle size={21} />
+      <span className="text-sm font-medium">
+        {successMessage}
+      </span>
+    </div>
+
+    <Link
+      to="/bookings"
+      className="text-sm font-semibold underline"
+    >
+      View my bookings
+    </Link>
+  </div>
+)}
 
       <section id="discover" className="scroll-mt-24 pt-10">
         <EventFilters
@@ -133,6 +186,13 @@ export default function EventsPage() {
           </div>
         )}
       </section>
+      {selectedEvent && (
+  <BookingDialog
+    event={selectedEvent}
+    onClose={() => setSelectedEvent(null)}
+    onConfirm={confirmBooking}
+  />
+)}
     </div>
   )
 }
