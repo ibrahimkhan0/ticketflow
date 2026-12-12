@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from app.api.dependencies import CurrentUser
 from app.db.session import get_db
 from app.schemas.auth import (
     LoginRequest,
@@ -64,3 +65,8 @@ def login(
         ) from error
 
     return TokenResponse(access_token=token)
+
+
+@router.get("/me", response_model=UserResponse)
+def get_profile(user: CurrentUser):
+    return user
