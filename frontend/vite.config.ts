@@ -4,12 +4,30 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+
   server: {
     port: 5173,
     strictPort: true,
   },
+
   test: {
     environment: 'jsdom',
+
     setupFiles: ['./src/tests/setup.ts'],
+
+    coverage: {
+      provider: 'v8',
+
+      reporter: ['text', 'html', 'lcov'],
+
+      include: ['src/**/*.{ts,tsx}'],
+
+      exclude: [
+        'src/tests/**',
+        'src/**/*.d.ts',
+        'src/types/**',
+        'src/main.tsx',
+      ],
+    },
   },
 })
