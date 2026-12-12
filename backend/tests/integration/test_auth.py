@@ -198,3 +198,33 @@ def test_login_is_case_insensitive(client):
     )
 
     assert response.status_code == 200
+
+
+def test_authenticated_user_can_view_profile(client, customer, user_headers):
+    response = client.get(
+        "/api/auth/me",
+        headers=user_headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "id": customer.id,
+        "email": customer.email,
+        "role": "user",
+    }
+
+
+def test_admin_profile_returns_admin_role(client, administrator, admin_headers):
+    response = client.get(
+        "/api/auth/me",
+        headers=admin_headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["role"] == "admin"
+
+
+def test_profile_requires_authentication(client):
+    response = client.get("/api/auth/me")
+
+    assert response.status_code == 401
