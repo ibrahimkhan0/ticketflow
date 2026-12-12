@@ -3,10 +3,10 @@ from typing import Annotated
 
 import jwt
 import pytest
-from app.api.dependencies import get_current_user, require_admin
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 
+from app.api.dependencies import get_current_user, require_admin
 from app.core.config import Settings
 from app.core.security import create_access_token
 from app.db.session import get_db

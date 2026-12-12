@@ -1,7 +1,8 @@
 import pytest
-from app.db.session import SessionLocal, engine, get_db
 from sqlalchemy import text
 from sqlalchemy.orm import Session
+
+from app.db.session import SessionLocal, engine, get_db
 
 
 @pytest.mark.integration
