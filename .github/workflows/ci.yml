@@ -1,0 +1,159 @@
+name: TicketFlow CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend Quality and Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ticketflow
+          POSTGRES_PASSWORD: ticketflow_ci
+          POSTGRES_DB: ticketflow
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U ticketflow -d ticketflow"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      APP_NAME: TicketFlow
+      APP_ENV: test
+      DATABASE_URL: postgresql+psycopg://ticketflow:ticketflow_ci@localhost:5433/ticketflow
+      TEST_DATABASE_URL: postgresql+psycopg://ticketflow:ticketflow_ci@localhost:5433/ticketflow_test
+      JWT_SECRET_KEY: ticketflow-ci-only-secret-key-not-for-production
+      JWT_ALGORITHM: HS256
+      ACCESS_TOKEN_EXPIRE_MINUTES: 60
+      CORS_ORIGINS: '["http://localhost:5173"]'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest pytest-cov ruff
+
+      - name: Create isolated test database
+        run: |
+          PGPASSWORD=ticketflow_ci psql \
+            -h localhost \
+            -p 5433 \
+            -U ticketflow \
+            -d ticketflow \
+            -c "CREATE DATABASE ticketflow_test;"
+
+      - name: Run Ruff lint checks
+        run: ruff check .
+
+      - name: Verify Python formatting
+        run: ruff format --check .
+
+      - name: Apply database migrations
+        run: alembic upgrade head
+
+      - name: Check migration consistency
+        run: alembic check
+
+      - name: Run backend tests and coverage
+        run: |
+          pytest \
+            --cov=app \
+            --cov-report=term-missing \
+            --cov-report=html \
+            --cov-report=xml \
+            --cov-fail-under=90 \
+            --junitxml=test-results.xml
+
+      - name: Upload backend test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-reports
+          path: |
+            backend/htmlcov/
+            backend/coverage.xml
+            backend/test-results.xml
+          retention-days: 14
+
+  frontend:
+    name: Frontend Quality and Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    env:
+      VITE_API_URL: http://localhost:8000/api
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run frontend tests and coverage
+        run: npm run test:coverage
+
+      - name: Build production application
+        run: npm run build
+
+      - name: Upload frontend coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          path: frontend/coverage/
+          retention-days: 14
+
+      - name: Upload production build
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-production-build
+          path: frontend/dist/
+          retention-days: 7

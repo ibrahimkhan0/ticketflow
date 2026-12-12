@@ -37,3 +37,7 @@ Thumbs.db
 # IDE
 .vscode/
 .idea/coverage/
+
+# Generated test reports
+coverage.xml
+test-results.xml
