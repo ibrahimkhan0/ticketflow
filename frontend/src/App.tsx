@@ -1,36 +1,32 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 
+import { MainLayout } from './components/layout/MainLayout'
 import { ProtectedRoute } from './components/layout/ProtectedRoute'
-import { useAuth } from './hooks/useAuth'
+import EventsPage from './pages/EventsPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 
-function DashboardPlaceholder() {
-  const { user, isAdmin, logout } = useAuth()
-
+function BookingsPlaceholder() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-surface p-6">
-      <div className="text-center">
-        <h1 className="text-4xl font-bold text-dark">
-          TicketFlow
-        </h1>
+    <div className="mx-auto max-w-7xl px-6 py-12">
+      <h1 className="text-3xl font-bold">My bookings</h1>
 
-        <p className="mt-4 text-slate-500">
-          Welcome, {user?.email}
-        </p>
+      <p className="mt-3 text-slate-500">
+        Booking management will be available soon.
+      </p>
+    </div>
+  )
+}
 
-        <p className="mt-2 text-sm font-medium text-primary">
-          {isAdmin ? 'Administrator' : 'Customer'}
-        </p>
+function AdminPlaceholder() {
+  return (
+    <div className="mx-auto max-w-7xl px-6 py-12">
+      <h1 className="text-3xl font-bold">Admin dashboard</h1>
 
-        <button
-          onClick={logout}
-          className="mt-6 rounded-xl bg-primary px-5 py-3 font-medium text-white"
-        >
-          Sign out
-        </button>
-      </div>
-    </main>
+      <p className="mt-3 text-slate-500">
+        Event management will be available soon.
+      </p>
+    </div>
   )
 }
 
@@ -43,12 +39,14 @@ function App() {
       <Route path="/register" element={<RegisterPage />} />
 
       <Route element={<ProtectedRoute />}>
-        <Route path="/events" element={<DashboardPlaceholder />} />
-        <Route path="/bookings" element={<DashboardPlaceholder />} />
-      </Route>
+        <Route element={<MainLayout />}>
+          <Route path="/events" element={<EventsPage />} />
+          <Route path="/bookings" element={<BookingsPlaceholder />} />
 
-      <Route element={<ProtectedRoute adminOnly />}>
-        <Route path="/admin" element={<DashboardPlaceholder />} />
+          <Route element={<ProtectedRoute adminOnly />}>
+            <Route path="/admin" element={<AdminPlaceholder />} />
+          </Route>
+        </Route>
       </Route>
 
       <Route path="*" element={<Navigate to="/events" replace />} />
