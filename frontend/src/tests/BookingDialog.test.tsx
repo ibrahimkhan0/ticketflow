@@ -1,7 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
-  beforeAll,
   describe,
   expect,
   it,
@@ -11,19 +10,6 @@ import {
 import { BookingDialog } from '../components/events/BookingDialog'
 import type { Event } from '../types'
 
-beforeAll(() => {
-  if (!HTMLDialogElement.prototype.showModal) {
-    HTMLDialogElement.prototype.showModal = function () {
-      this.setAttribute('open', '')
-    }
-  }
-
-  if (!HTMLDialogElement.prototype.close) {
-    HTMLDialogElement.prototype.close = function () {
-      this.removeAttribute('open')
-    }
-  }
-})
 
 const event: Event = {
   id: 1,
